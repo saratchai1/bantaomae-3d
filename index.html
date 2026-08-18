@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#061117" />
+  <title>Bang Tao Mae Digital Twin — 3D Water Operations</title>
+  <meta name="description" content="Interactive 3D digital twin demo for Bang Tao Mae reservoir water operations." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <div id="scene-wrap" aria-label="3D reservoir digital twin scene"></div>
+    <div class="atmosphere"></div>
+    <div class="grid-fade"></div>
+
+    <header class="topbar glass">
+      <div class="brand">
+        <div class="brand-mark"><span></span><span></span><span></span></div>
+        <div>
+          <div class="brand-title">BANG TAO MAE <b>DIGITAL TWIN</b></div>
+          <div class="brand-sub">3D WATER OPERATIONS • DEMO SCENE</div>
+        </div>
+      </div>
+      <div class="top-metrics">
+        <div class="metric-pill"><i class="dot live"></i><span>LIVE TELEMETRY</span></div>
+        <div class="metric-pill warning"><i class="dot"></i><span>2 ISSUES</span></div>
+        <div class="metric-pill date"><span>18 AUG 2026</span><strong id="clock">22:50:00</strong></div>
+      </div>
+    </header>
+
+    <nav class="side-rail glass" aria-label="Main navigation">
+      <button class="rail-btn active" title="3D overview">◈</button>
+      <button class="rail-btn" title="Water">◒</button>
+      <button class="rail-btn" title="Sensors">⌁</button>
+      <button class="rail-btn" title="CCTV">▣</button>
+      <div class="rail-spacer"></div>
+      <button class="rail-btn" id="reset-camera" title="Reset camera">↺</button>
+    </nav>
+
+    <section class="hero-copy">
+      <div class="eyebrow"><span></span> WATER MANAGEMENT / LIVE 3D</div>
+      <h1>อ่างเก็บน้ำบางเท่าแม่<br><strong>มุมมองสถานการณ์แบบ 3D</strong></h1>
+      <p>รวมภูมิประเทศ ผิวน้ำ สถานีตรวจวัด และถังเก็บน้ำไว้ในฉากเดียว<br>กดสถานีด้านขวาเพื่อให้กล้องบินไปยังตำแหน่งนั้น</p>
+      <div class="kpis">
+        <div class="kpi"><small>STATIONS ONLINE</small><b>6 / 6</b></div>
+        <div class="kpi alert"><small>CURRENT ALERT</small><b>01 critical</b></div>
+        <div class="kpi"><small>WATER TREND</small><b>↗ rising</b></div>
+      </div>
+    </section>
+
+    <section class="station-panel glass">
+      <div class="panel-head">
+        <div>
+          <h2>Water Station Profiles</h2>
+          <p>เลือกสถานีเพื่อ focus กล้อง 3D</p>
+        </div>
+        <span class="live-tag">LIVE</span>
+      </div>
+      <div id="station-list" class="station-list"></div>
+    </section>
+
+    <section class="active-card glass" id="active-card">
+      <div class="gauge" id="gauge"><div><b id="gauge-value">73%</b><small>CAP.</small></div></div>
+      <div class="active-main">
+        <span class="micro">ACTIVE STATION</span>
+        <h3><span id="active-code">WL01</span> · <span id="active-name">อ่างเก็บน้ำบางเท่าแม่</span></h3>
+        <p><span id="active-trend">Stable</span> • Freeboard <b id="active-freeboard">+4.17 m</b> • <span id="active-status">Normal</span></p>
+        <div class="capacity-track"><span id="capacity-bar"></span></div>
+      </div>
+      <div class="active-level"><b id="active-value">86.47</b><span id="active-unit">เมตร รทก.</span></div>
+    </section>
+
+    <section class="sim-controls glass">
+      <div class="sim-head"><span>3D SIMULATION</span><small>GPU RENDERED</small></div>
+      <div class="toggle-row">
+        <button class="toggle active" id="toggle-waves"><i></i>WAVES</button>
+        <button class="toggle" id="toggle-autorotate"><i></i>AUTO CAM</button>
+        <button class="toggle active" id="toggle-labels"><i></i>LABELS</button>
+      </div>
+      <div class="wind-row"><span>WIND</span><div class="wind-track"><i></i></div><strong>2.8 m/s</strong></div>
+    </section>
+
+    <div class="scene-hint"><span class="mouse-icon"></span>ลากเพื่อหมุน • Scroll เพื่อซูม • คลิก marker เพื่อดูสถานี</div>
+    <div id="marker-layer" class="marker-layer"></div>
+
+    <div id="loading" class="loading-screen">
+      <div class="loading-logo"><span></span><span></span><span></span></div>
+      <h2>Preparing Digital Twin</h2>
+      <p>Generating terrain, reservoir and live stations…</p>
+      <div class="load-track"><i></i></div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
