@@ -3,767 +3,592 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const stations = [
   {
-    id: 'WL01', name: 'อ่างเก็บน้ำบางเท่าแม่', value: 86.47, unit: 'เมตร รทก.', capacity: 73.34,
-    freeboard: '+4.17 m', trend: 'Stable', status: 'normal', pos: [0.3, 2.0, 0.2],
-    spark: [9,10,10,11,10,11,11,11,12,11,11,12]
+    id: 'WL01',
+    name: 'อ่างเก็บน้ำบางเท่าแม่',
+    type: 'channel',
+    status: 'normal',
+    trend: 'Stable',
+    currentLevel: 86.47,
+    waterDepth: 5.83,
+    invertLevel: 80.64,
+    bankLevel: 88.10,
+    warningLevel: 86.90,
+    criticalLevel: 87.40,
+    freeboard: 1.63,
+    note: 'Extruded 3D cross-section. Width/depth in perspective is presentation-only.',
   },
   {
-    id: 'WL03', name: 'กม.1+270', value: 64.74, unit: 'เมตร รทก.', capacity: 100,
-    freeboard: '+0.71 m', trend: 'Rising', status: 'critical', pos: [-8.4, 2.2, 3.7],
-    spark: [4,5,6,7,7,8,9,10,11,12,13,15]
+    id: 'WL03',
+    name: 'กม.1+270',
+    type: 'channel',
+    status: 'critical',
+    trend: 'Rising',
+    currentLevel: 64.74,
+    waterDepth: 4.36,
+    invertLevel: 60.38,
+    bankLevel: 65.20,
+    warningLevel: 64.20,
+    criticalLevel: 64.70,
+    freeboard: 0.46,
+    note: 'Critical example: highlight is on the level threshold, not on terrain scale.',
   },
   {
-    id: 'WL06', name: 'กม.4+225', value: 48.16, unit: 'เมตร รทก.', capacity: 75.64,
-    freeboard: '+1.34 m', trend: 'Rising', status: 'normal', pos: [8.8, 2.2, 4.0],
-    spark: [6,6,7,7,8,9,9,10,9,10,11,11]
+    id: 'WL06',
+    name: 'กม.4+225',
+    type: 'channel',
+    status: 'normal',
+    trend: 'Rising',
+    currentLevel: 48.16,
+    waterDepth: 3.92,
+    invertLevel: 44.24,
+    bankLevel: 49.50,
+    warningLevel: 48.50,
+    criticalLevel: 49.00,
+    freeboard: 1.34,
+    note: 'Vertical reading is preserved; canal width is stylized for readability.',
   },
   {
-    id: 'WL08', name: 'กม.7+389', value: 31.88, unit: 'เมตร รทก.', capacity: 82.29,
-    freeboard: '+0.62 m', trend: 'Rising', status: 'normal', pos: [-10.2, 2.1, -2.6],
-    spark: [4,4,5,5,6,7,7,8,9,8,9,10]
+    id: 'WL08',
+    name: 'กม.7+389',
+    type: 'channel',
+    status: 'normal',
+    trend: 'Rising',
+    currentLevel: 31.88,
+    waterDepth: 2.72,
+    invertLevel: 29.16,
+    bankLevel: 32.50,
+    warningLevel: 31.95,
+    criticalLevel: 32.20,
+    freeboard: 0.62,
+    note: 'Channel section shown in 3D cutaway, with water surface motion for quick interpretation.',
   },
   {
-    id: 'TANK01', name: 'ถังเก็บน้ำ 3000 ลบ.ม.', value: 3.00, unit: 'เมตร', capacity: 64.10,
-    freeboard: '+2.80 m', trend: 'Stable', status: 'normal', pos: [18.0, 5.3, 1.6],
-    spark: [8,8,8,9,8,8,8,8,9,8,8,8]
+    id: 'TANK01',
+    name: 'ถังเก็บน้ำ 3000 ลบ.ม.',
+    type: 'tank',
+    status: 'normal',
+    trend: 'Stable',
+    currentLevel: 3.00,
+    tankHeight: 4.70,
+    warningLevel: 3.45,
+    criticalLevel: 3.95,
+    freeboard: 1.70,
+    note: 'Tank shown as 3D cutaway. Water height is the primary data channel.',
   },
   {
-    id: 'TANK02', name: 'ถังเก็บน้ำ 3000 ลบ.ม.', value: 3.39, unit: 'เมตร', capacity: 69.10,
-    freeboard: '+2.41 m', trend: 'Stable', status: 'normal', pos: [21.0, 5.1, -1.2],
-    spark: [7,7,7,8,7,7,8,8,8,8,8,8]
-  }
+    id: 'TANK02',
+    name: 'ถังเก็บน้ำ 3000 ลบ.ม.',
+    type: 'tank',
+    status: 'normal',
+    trend: 'Stable',
+    currentLevel: 3.39,
+    tankHeight: 4.90,
+    warningLevel: 3.60,
+    criticalLevel: 4.10,
+    freeboard: 1.51,
+    note: '3D cylindrical section replaces the former flat 2D tank graphic.',
+  },
 ];
 
-const state = {
-  activeId: 'WL01',
-  waves: true,
-  labels: true,
-  autoRotate: false,
-  elapsed: 0,
-  cameraTween: null,
-  hoverId: null
+const grid = document.getElementById('stations-grid');
+const template = document.getElementById('station-card-template');
+const toggleMotionBtn = document.getElementById('toggle-motion');
+
+const statusClassMap = {
+  normal: 'status-normal',
+  warning: 'status-warning',
+  critical: 'status-critical',
 };
 
-const sceneWrap = document.querySelector('#scene-wrap');
-const markerLayer = document.querySelector('#marker-layer');
-const loading = document.querySelector('#loading');
-const stationList = document.querySelector('#station-list');
+let motionEnabled = true;
+const sceneControllers = [];
 
-// -----------------------------------------------------------------------------
-// Renderer / Scene / Camera
-// -----------------------------------------------------------------------------
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x071820);
-scene.fog = new THREE.FogExp2(0x071820, 0.019);
+stations.forEach((station) => {
+  const node = template.content.firstElementChild.cloneNode(true);
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.8));
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.08;
-sceneWrap.appendChild(renderer.domElement);
+  node.querySelector('.station-code').textContent = station.id;
+  node.querySelector('.station-name').textContent = station.name;
+  node.querySelector('.current-value').textContent = `${station.currentLevel.toFixed(2)} m`;
+  node.querySelector('.depth-value').textContent = `${getDepthText(station)} m`;
+  node.querySelector('.freeboard-value').textContent = `${station.freeboard.toFixed(2)} m`;
+  node.querySelector('.section-note').textContent = station.note;
 
-const camera = new THREE.PerspectiveCamera(39, window.innerWidth / window.innerHeight, 0.1, 180);
-camera.position.set(24, 19, 28);
+  const statusBadge = node.querySelector('.status-badge');
+  statusBadge.textContent = station.status.toUpperCase();
+  statusBadge.className = `status-badge ${statusClassMap[station.status]}`;
 
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.dampingFactor = 0.055;
-controls.minDistance = 8;
-controls.maxDistance = 62;
-controls.maxPolarAngle = Math.PI * 0.485;
-controls.target.set(1, 0.5, 0);
-controls.autoRotateSpeed = 0.34;
+  const trendChip = node.querySelector('.trend-chip');
+  trendChip.textContent = `Trend: ${station.trend}`;
+  trendChip.className = `trend-chip ${statusClassMap[station.status]}`;
 
-// -----------------------------------------------------------------------------
-// Lighting
-// -----------------------------------------------------------------------------
-scene.add(new THREE.HemisphereLight(0xbcefff, 0x14331e, 1.35));
+  renderScale(node.querySelector('.level-scale'), station);
 
-const sun = new THREE.DirectionalLight(0xeefbff, 2.2);
-sun.position.set(-18, 30, 14);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.camera.left = -40;
-sun.shadow.camera.right = 40;
-sun.shadow.camera.top = 34;
-sun.shadow.camera.bottom = -34;
-sun.shadow.bias = -0.0006;
-scene.add(sun);
+  const sceneHost = node.querySelector('.mini-scene');
+  const controller = createMiniScene(sceneHost, station);
+  sceneControllers.push(controller);
 
-const rim = new THREE.DirectionalLight(0x2fc9df, 0.85);
-rim.position.set(22, 10, -22);
-scene.add(rim);
-
-// Stylized sky dome
-const skyGeo = new THREE.SphereGeometry(115, 40, 20);
-const skyMat = new THREE.ShaderMaterial({
-  side: THREE.BackSide,
-  uniforms: {
-    topColor: { value: new THREE.Color(0x0b3541) },
-    bottomColor: { value: new THREE.Color(0x071117) },
-    offset: { value: 9.0 },
-    exponent: { value: 0.72 }
-  },
-  vertexShader: `
-    varying vec3 vWorldPosition;
-    void main(){
-      vec4 worldPosition = modelMatrix * vec4(position, 1.0);
-      vWorldPosition = worldPosition.xyz;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-    }
-  `,
-  fragmentShader: `
-    uniform vec3 topColor;
-    uniform vec3 bottomColor;
-    uniform float offset;
-    uniform float exponent;
-    varying vec3 vWorldPosition;
-    void main(){
-      float h = normalize(vWorldPosition + vec3(0.0, offset, 0.0)).y;
-      float f = max(pow(max(h, 0.0), exponent), 0.0);
-      gl_FragColor = vec4(mix(bottomColor, topColor, f), 1.0);
-    }
-  `
+  node.querySelector('.focus-btn').addEventListener('click', () => controller.resetView());
+  grid.appendChild(node);
 });
-scene.add(new THREE.Mesh(skyGeo, skyMat));
 
-// -----------------------------------------------------------------------------
-// Terrain
-// -----------------------------------------------------------------------------
-function pseudoNoise(x, z) {
-  return Math.sin(x * 0.46) * 0.42 + Math.sin(z * 0.61 + 0.8) * 0.32 + Math.sin((x + z) * 0.25) * 0.26;
-}
+updateSummary();
 
-function lakeMetric(x, z) {
-  const xx = (x + 0.6) / 14.0;
-  const zz = (z - 0.15) / 7.2;
-  return xx * xx + zz * zz;
-}
-
-function terrainHeight(x, z) {
-  const d = lakeMetric(x, z);
-  const rough = pseudoNoise(x, z);
-  if (d < 1.02) return -1.55 + d * 0.42 + rough * 0.08;
-  const shoreline = Math.min(Math.max((d - 1.02) * 2.25, 0), 1.8);
-  const edgeRise = Math.max(Math.abs(x) / 29, Math.abs(z) / 20);
-  const mountain = Math.pow(Math.max(edgeRise - 0.52, 0), 1.5) * 19;
-  const ridge = Math.max(0, Math.sin(x * 0.18 + 0.3) + Math.cos(z * 0.23)) * edgeRise * 0.95;
-  return 0.18 + shoreline + mountain + ridge + rough * (0.28 + edgeRise * 0.4);
-}
-
-const terrainGeo = new THREE.PlaneGeometry(64, 45, 128, 90);
-const tPos = terrainGeo.attributes.position;
-const colors = [];
-const col = new THREE.Color();
-
-for (let i = 0; i < tPos.count; i++) {
-  const x = tPos.getX(i);
-  const planeY = tPos.getY(i);
-  const zWorld = -planeY;
-  const h = terrainHeight(x, zWorld);
-  tPos.setZ(i, h);
-
-  const d = lakeMetric(x, zWorld);
-  if (d < 1.05) col.setRGB(0.11, 0.18, 0.15);
-  else if (h < 0.55) col.setRGB(0.27, 0.33, 0.22);
-  else if (h < 2.0) col.setRGB(0.10, 0.28 + Math.min(h * 0.025, 0.04), 0.19);
-  else if (h < 4.5) col.setRGB(0.07, 0.20, 0.15);
-  else col.setRGB(0.055, 0.14, 0.12);
-  const n = pseudoNoise(x, zWorld) * 0.018;
-  colors.push(col.r + n, col.g + n, col.b + n);
-}
-terrainGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-terrainGeo.computeVertexNormals();
-terrainGeo.rotateX(-Math.PI / 2);
-
-const terrainMat = new THREE.MeshStandardMaterial({
-  vertexColors: true,
-  roughness: 0.92,
-  metalness: 0.02
+toggleMotionBtn.addEventListener('click', () => {
+  motionEnabled = !motionEnabled;
+  toggleMotionBtn.textContent = motionEnabled ? 'Pause Water Motion' : 'Resume Water Motion';
 });
-const terrain = new THREE.Mesh(terrainGeo, terrainMat);
-terrain.receiveShadow = true;
-scene.add(terrain);
 
-// Far ridges to deepen the horizon.
-function createRidge(radius, height, y, color) {
-  const geo = new THREE.CylinderGeometry(radius * 0.7, radius, height, 22, 1, false);
-  const mat = new THREE.MeshStandardMaterial({ color, roughness: 1 });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.position.set(0, y, 1);
-  mesh.scale.set(1.4, 1, 0.78);
-  mesh.receiveShadow = true;
-  return mesh;
+function updateSummary() {
+  document.getElementById('summary-stations').textContent = String(stations.length);
+  document.getElementById('summary-critical').textContent = String(stations.filter((s) => s.status === 'critical').length);
+  document.getElementById('summary-normal').textContent = String(stations.filter((s) => s.status === 'normal').length);
 }
-const ridgeA = createRidge(34, 8, -2.9, 0x0c3029);
-ridgeA.position.z = 29;
-ridgeA.rotation.y = 0.1;
-scene.add(ridgeA);
-const ridgeB = createRidge(27, 7, -3.0, 0x0a2926);
-ridgeB.position.set(-30, -3.0, 15);
-ridgeB.rotation.y = -0.3;
-scene.add(ridgeB);
 
-// -----------------------------------------------------------------------------
-// Reservoir water — procedural animated wave shader
-// -----------------------------------------------------------------------------
-const lakeShape = new THREE.Shape();
-lakeShape.moveTo(-12.4, -1.2);
-lakeShape.bezierCurveTo(-12.6, -4.1, -9.0, -6.3, -4.2, -6.7);
-lakeShape.bezierCurveTo(1.0, -7.5, 8.2, -6.1, 11.7, -3.8);
-lakeShape.bezierCurveTo(13.2, -1.5, 12.4, 2.4, 9.6, 4.6);
-lakeShape.bezierCurveTo(6.7, 6.9, 0.0, 7.1, -5.7, 5.9);
-lakeShape.bezierCurveTo(-10.2, 5.0, -12.7, 2.0, -12.4, -1.2);
-
-const waterGeo = new THREE.ShapeGeometry(lakeShape, 72);
-waterGeo.rotateX(-Math.PI / 2);
-
-const waterUniforms = {
-  uTime: { value: 0 },
-  uWaveStrength: { value: 0.12 },
-  uDeep: { value: new THREE.Color(0x087b97) },
-  uShallow: { value: new THREE.Color(0x40c8df) },
-  uSun: { value: new THREE.Color(0xa7f4ff) }
-};
-
-const waterMat = new THREE.ShaderMaterial({
-  transparent: true,
-  depthWrite: true,
-  uniforms: waterUniforms,
-  vertexShader: `
-    uniform float uTime;
-    uniform float uWaveStrength;
-    varying float vWave;
-    varying vec3 vWorld;
-    varying vec3 vNormalApprox;
-
-    float wave(vec2 p){
-      float w1 = sin(p.x * 1.72 + uTime * 1.45) * 0.48;
-      float w2 = sin(p.y * 2.25 - uTime * 1.12 + p.x * 0.42) * 0.31;
-      float w3 = sin((p.x + p.y) * 3.15 + uTime * 0.78) * 0.17;
-      return (w1 + w2 + w3) * uWaveStrength;
-    }
-
-    void main(){
-      vec3 p = position;
-      float h = wave(vec2(p.x, p.z));
-      p.y += h;
-      float e = 0.06;
-      float hx = wave(vec2(p.x + e, p.z));
-      float hz = wave(vec2(p.x, p.z + e));
-      vNormalApprox = normalize(vec3(h - hx, e, h - hz));
-      vWave = h;
-      vec4 world = modelMatrix * vec4(p,1.0);
-      vWorld = world.xyz;
-      gl_Position = projectionMatrix * viewMatrix * world;
-    }
-  `,
-  fragmentShader: `
-    uniform vec3 uDeep;
-    uniform vec3 uShallow;
-    uniform vec3 uSun;
-    varying float vWave;
-    varying vec3 vWorld;
-    varying vec3 vNormalApprox;
-
-    void main(){
-      vec3 N = normalize(vNormalApprox);
-      vec3 V = normalize(cameraPosition - vWorld);
-      vec3 L = normalize(vec3(-0.4, 1.0, 0.3));
-      float fresnel = pow(1.0 - max(dot(N,V), 0.0), 2.4);
-      float spec = pow(max(dot(reflect(-L,N),V),0.0), 72.0);
-      float shimmer = smoothstep(0.03, 0.12, vWave) * 0.11;
-      vec3 base = mix(uDeep, uShallow, 0.38 + vWave * 1.7);
-      vec3 color = base + uSun * spec * 0.9 + uSun * fresnel * 0.18 + shimmer;
-      gl_FragColor = vec4(color, 0.90);
-    }
-  `
-});
-const water = new THREE.Mesh(waterGeo, waterMat);
-water.position.y = 0.62;
-water.receiveShadow = true;
-scene.add(water);
-
-// Soft luminous rim around shoreline.
-const shoreCurve = new THREE.CatmullRomCurve3([
-  new THREE.Vector3(-12.4, .65, 1.2),
-  new THREE.Vector3(-8.8, .65, 5.5),
-  new THREE.Vector3(-2.0, .65, 6.8),
-  new THREE.Vector3(7.4, .65, 5.7),
-  new THREE.Vector3(12.1, .65, 2.5),
-  new THREE.Vector3(11.6, .65, -3.7),
-  new THREE.Vector3(3.0, .65, -6.9),
-  new THREE.Vector3(-6.3, .65, -5.8),
-  new THREE.Vector3(-12.4, .65, 1.2)
-], true);
-const shoreGeo = new THREE.TubeGeometry(shoreCurve, 170, 0.035, 5, true);
-const shore = new THREE.Mesh(shoreGeo, new THREE.MeshBasicMaterial({ color: 0x66dbea, transparent: true, opacity: 0.16 }));
-scene.add(shore);
-
-// -----------------------------------------------------------------------------
-// Dam / service road / inlet structures
-// -----------------------------------------------------------------------------
-const damGroup = new THREE.Group();
-const damBody = new THREE.Mesh(
-  new THREE.BoxGeometry(18, 1.15, 2.8),
-  new THREE.MeshStandardMaterial({ color: 0x52605b, roughness: 0.94 })
-);
-damBody.position.set(1.6, 0.28, -7.6);
-damBody.rotation.y = -0.04;
-damBody.castShadow = damBody.receiveShadow = true;
-damGroup.add(damBody);
-
-const road = new THREE.Mesh(
-  new THREE.BoxGeometry(18.2, 0.08, 0.74),
-  new THREE.MeshStandardMaterial({ color: 0x687372, roughness: 0.9 })
-);
-road.position.set(1.6, 0.9, -7.55);
-road.rotation.y = -0.04;
-damGroup.add(road);
-
-for (let i = -6; i <= 7; i += 2.6) {
-  const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.72, 6), new THREE.MeshStandardMaterial({ color: 0x94a7a5 }));
-  lampPole.position.set(i + 1.5, 1.28, -7.5);
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), new THREE.MeshBasicMaterial({ color: 0xa8f5ff }));
-  bulb.position.set(0, .38, 0);
-  lampPole.add(bulb);
-  damGroup.add(lampPole);
+function getDepthText(station) {
+  if (station.type === 'tank') return station.currentLevel.toFixed(2);
+  return station.waterDepth.toFixed(2);
 }
-scene.add(damGroup);
 
-// -----------------------------------------------------------------------------
-// Forest — instanced low-poly trees
-// -----------------------------------------------------------------------------
-function rng(seed) {
-  let s = seed >>> 0;
-  return () => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return s / 4294967296;
+function renderScale(container, station) {
+  const rows = buildScaleRows(station);
+  container.innerHTML = '';
+  rows.forEach((row) => {
+    const el = document.createElement('div');
+    el.className = 'scale-row';
+    const label = document.createElement('span');
+    label.className = 'scale-label';
+    label.textContent = row.label;
+    const value = document.createElement('span');
+    value.className = `scale-value ${statusClassMap[row.kind] || ''}`;
+    value.textContent = `${row.value.toFixed(2)} m`;
+    el.append(label, value);
+    container.appendChild(el);
+  });
+}
+
+function buildScaleRows(station) {
+  if (station.type === 'tank') {
+    return [
+      { label: 'Tank Top', value: station.tankHeight, kind: 'normal' },
+      { label: 'Critical', value: station.criticalLevel, kind: 'critical' },
+      { label: 'Warning', value: station.warningLevel, kind: 'warning' },
+      { label: 'Water', value: station.currentLevel, kind: station.status },
+      { label: 'Bottom', value: 0, kind: 'normal' },
+    ];
+  }
+
+  return [
+    { label: 'Bank', value: station.bankLevel, kind: 'normal' },
+    { label: 'Critical', value: station.criticalLevel, kind: 'critical' },
+    { label: 'Warning', value: station.warningLevel, kind: 'warning' },
+    { label: 'Water', value: station.currentLevel, kind: station.status },
+    { label: 'Invert', value: station.invertLevel, kind: 'normal' },
+  ];
+}
+
+function createMiniScene(host, station) {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x091218);
+  scene.fog = new THREE.FogExp2(0x091218, 0.038);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+  renderer.setSize(host.clientWidth, host.clientHeight);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  host.appendChild(renderer.domElement);
+
+  const camera = new THREE.PerspectiveCamera(38, host.clientWidth / host.clientHeight, 0.1, 80);
+  camera.position.set(7.2, 5.8, 8.0);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.enablePan = false;
+  controls.minDistance = 4;
+  controls.maxDistance = 16;
+  controls.maxPolarAngle = Math.PI * 0.47;
+  controls.target.set(0, 1.85, 0);
+
+  scene.add(new THREE.HemisphereLight(0xbfefff, 0x133024, 1.3));
+
+  const key = new THREE.DirectionalLight(0xeefcff, 1.9);
+  key.position.set(5, 10, 7);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.camera.left = -8;
+  key.shadow.camera.right = 8;
+  key.shadow.camera.top = 8;
+  key.shadow.camera.bottom = -8;
+  scene.add(key);
+
+  const rim = new THREE.DirectionalLight(0x47d6ea, 0.8);
+  rim.position.set(-5, 3, -6);
+  scene.add(rim);
+
+  const floor = new THREE.Mesh(
+    new THREE.CircleGeometry(10, 48),
+    new THREE.MeshStandardMaterial({ color: 0x091116, roughness: 0.98 })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -0.01;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  const world = new THREE.Group();
+  scene.add(world);
+
+  let animateWater;
+  if (station.type === 'channel') {
+    animateWater = buildChannelScene(world, station);
+  } else {
+    animateWater = buildTankScene(world, station);
+  }
+
+  resetView();
+
+  const clock = new THREE.Clock();
+  function render() {
+    const elapsed = clock.getElapsedTime();
+    if (motionEnabled && animateWater) animateWater(elapsed);
+    controls.update();
+    renderer.render(scene, camera);
+    requestAnimationFrame(render);
+  }
+  render();
+
+  function resetView() {
+    const visualHeight = station.type === 'tank'
+      ? station.tankHeight
+      : station.bankLevel - station.invertLevel;
+    const targetY = Math.max(1.8, visualHeight * 0.45);
+    const dist = Math.max(8.2, visualHeight * 1.55);
+    camera.position.set(dist * 0.82, targetY + dist * 0.42, dist);
+    controls.target.set(0, targetY, 0);
+    controls.update();
+  }
+
+  const ro = new ResizeObserver(() => {
+    const width = host.clientWidth;
+    const height = host.clientHeight;
+    renderer.setSize(width, height);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+  });
+  ro.observe(host);
+
+  return { resetView };
+}
+
+function buildChannelScene(world, station) {
+  const maxDepth = station.bankLevel - station.invertLevel;
+  const waterDepth = station.currentLevel - station.invertLevel;
+  const warningDepth = station.warningLevel - station.invertLevel;
+  const criticalDepth = station.criticalLevel - station.invertLevel;
+
+  // Horizontal dimensions are deliberately stylized. Only the Y-axis is data-driven.
+  const bottomWidth = 2.6;
+  const topWidth = 6.2;
+  const extrudeDepth = 4.8;
+  const halfZ = extrudeDepth / 2;
+
+  const troughMaterial = new THREE.MeshStandardMaterial({
+    color: 0x55615b,
+    roughness: 0.92,
+    metalness: 0.02,
+    side: THREE.DoubleSide,
+  });
+
+  // Open 3D trough: bottom + two sloped banks.
+  const trough = new THREE.BufferGeometry();
+  const verts = new Float32Array([
+    -bottomWidth/2, 0, -halfZ,
+     bottomWidth/2, 0, -halfZ,
+     bottomWidth/2, 0,  halfZ,
+    -bottomWidth/2, 0,  halfZ,
+
+    -topWidth/2, maxDepth, -halfZ,
+    -bottomWidth/2, 0, -halfZ,
+    -bottomWidth/2, 0,  halfZ,
+    -topWidth/2, maxDepth,  halfZ,
+
+     bottomWidth/2, 0, -halfZ,
+     topWidth/2, maxDepth, -halfZ,
+     topWidth/2, maxDepth,  halfZ,
+     bottomWidth/2, 0,  halfZ,
+  ]);
+  const idx = [
+    0,1,2, 0,2,3,
+    4,5,6, 4,6,7,
+    8,9,10, 8,10,11,
+  ];
+  trough.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+  trough.setIndex(idx);
+  trough.computeVertexNormals();
+
+  const troughMesh = new THREE.Mesh(trough, troughMaterial);
+  troughMesh.castShadow = true;
+  troughMesh.receiveShadow = true;
+  world.add(troughMesh);
+
+  const sectionPts = [
+    new THREE.Vector3(-topWidth/2, maxDepth, halfZ),
+    new THREE.Vector3(-bottomWidth/2, 0, halfZ),
+    new THREE.Vector3(bottomWidth/2, 0, halfZ),
+    new THREE.Vector3(topWidth/2, maxDepth, halfZ),
+  ];
+  const sectionEdge = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(sectionPts),
+    new THREE.LineBasicMaterial({ color: 0xc2d5d8, transparent: true, opacity: 0.72 })
+  );
+  world.add(sectionEdge);
+
+  const waterShape = getWaterChannelShape(bottomWidth, topWidth, maxDepth, waterDepth);
+  const waterGeo = new THREE.ExtrudeGeometry(waterShape, {
+    depth: extrudeDepth - 0.34,
+    bevelEnabled: false,
+    curveSegments: 16,
+  });
+  waterGeo.translate(0, 0, -(extrudeDepth - 0.34) / 2);
+
+  const waterBody = new THREE.Mesh(
+    waterGeo,
+    new THREE.MeshPhysicalMaterial({
+      color: 0x1daed2,
+      transmission: 0.18,
+      transparent: true,
+      opacity: 0.78,
+      roughness: 0.13,
+      metalness: 0,
+      thickness: 0.55,
+      ior: 1.33,
+      side: THREE.DoubleSide,
+    })
+  );
+  waterBody.position.y = 0.04;
+  world.add(waterBody);
+
+  const waterTopWidth = bottomWidth + (topWidth - bottomWidth) * THREE.MathUtils.clamp(waterDepth / maxDepth, 0, 1);
+  const topPlaneGeo = new THREE.PlaneGeometry(waterTopWidth, extrudeDepth - 0.42, 34, 20);
+  const topPlaneMat = new THREE.MeshStandardMaterial({
+    color: 0x58e5ff,
+    emissive: 0x0e5166,
+    emissiveIntensity: 0.5,
+    transparent: true,
+    opacity: 0.88,
+    roughness: 0.1,
+    metalness: 0.02,
+    side: THREE.DoubleSide,
+  });
+  const topSurface = new THREE.Mesh(topPlaneGeo, topPlaneMat);
+  topSurface.rotation.x = -Math.PI / 2;
+  topSurface.position.set(0, waterDepth + 0.045, 0);
+  world.add(topSurface);
+
+  addLevelPlane(world, topWidth + 0.8, extrudeDepth + 0.25, warningDepth, 0xf1c96d, 0.23);
+  addLevelPlane(world, topWidth + 0.8, extrudeDepth + 0.25, criticalDepth, 0xff6d7e, 0.28);
+  addDepthAxis(world, maxDepth, station);
+  addCurrentLevelMarker(world, waterDepth, waterTopWidth / 2 + 0.25, station.currentLevel, station.status);
+
+  world.position.y = 0.12;
+
+  const surfacePositions = topPlaneGeo.attributes.position;
+  const baseZ = Array.from({ length: surfacePositions.count }, (_, i) => surfacePositions.getZ(i));
+  return (t) => {
+    for (let i = 0; i < surfacePositions.count; i++) {
+      const x = surfacePositions.getX(i);
+      const y = surfacePositions.getY(i);
+      const wave = Math.sin(x * 1.7 + t * 2.05) * 0.055 + Math.cos(y * 1.9 - t * 1.55) * 0.045;
+      surfacePositions.setZ(i, baseZ[i] + wave);
+    }
+    surfacePositions.needsUpdate = true;
+    topPlaneGeo.computeVertexNormals();
+    waterBody.position.y = 0.04 + Math.sin(t * 1.9) * 0.006;
   };
 }
-const random = rng(1086);
-const treeCount = 430;
-const trunkMesh = new THREE.InstancedMesh(
-  new THREE.CylinderGeometry(0.035, 0.055, 0.65, 5),
-  new THREE.MeshStandardMaterial({ color: 0x3c3328, roughness: 1 }),
-  treeCount
-);
-const crownMesh = new THREE.InstancedMesh(
-  new THREE.ConeGeometry(0.42, 1.35, 7),
-  new THREE.MeshStandardMaterial({ color: 0x0d5b42, roughness: 0.96 }),
-  treeCount
-);
-trunkMesh.castShadow = true;
-crownMesh.castShadow = true;
-const matrix = new THREE.Matrix4();
-const quat = new THREE.Quaternion();
-const scale = new THREE.Vector3();
-let usedTrees = 0;
-for (let i = 0; i < treeCount * 4 && usedTrees < treeCount; i++) {
-  const x = random() * 58 - 29;
-  const z = random() * 38 - 19;
-  const d = lakeMetric(x, z);
-  if (d < 1.18) continue;
-  if (z < -6.4 && z > -9.2 && x > -9 && x < 12) continue;
-  if (x > 14 && x < 24 && z > -4 && z < 5) continue;
-  const y = terrainHeight(x, z);
-  if (y < 0.05 || y > 8.5) continue;
-  const s = 0.64 + random() * 1.22;
-  quat.setFromEuler(new THREE.Euler(0, random() * Math.PI, (random() - .5) * .04));
-  scale.set(s, s, s);
-  matrix.compose(new THREE.Vector3(x, y + 0.30 * s, z), quat, scale);
-  trunkMesh.setMatrixAt(usedTrees, matrix);
-  matrix.compose(new THREE.Vector3(x, y + 1.11 * s, z), quat, scale);
-  crownMesh.setMatrixAt(usedTrees, matrix);
-  usedTrees++;
+function getWaterChannelShape(bottomWidth, topWidth, maxDepth, waterDepth) {
+  const widthAtSurface = bottomWidth + (topWidth - bottomWidth) * THREE.MathUtils.clamp(waterDepth / maxDepth, 0, 1);
+  const shape = new THREE.Shape();
+  shape.moveTo(-bottomWidth / 2, 0);
+  shape.lineTo(bottomWidth / 2, 0);
+  shape.lineTo(widthAtSurface / 2, waterDepth);
+  shape.lineTo(-widthAtSurface / 2, waterDepth);
+  shape.closePath();
+  return shape;
 }
-trunkMesh.count = usedTrees;
-crownMesh.count = usedTrees;
-trunkMesh.instanceMatrix.needsUpdate = true;
-crownMesh.instanceMatrix.needsUpdate = true;
-scene.add(trunkMesh, crownMesh);
 
-// -----------------------------------------------------------------------------
-// Tanks
-// -----------------------------------------------------------------------------
-function createTank(x, z, fillPct = 0.66) {
-  const group = new THREE.Group();
-  const h = terrainHeight(x, z);
-  group.position.set(x, h + 0.08, z);
-
-  const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.18, .18, 24), new THREE.MeshStandardMaterial({ color: 0x768484, roughness: .92 }));
-  pad.position.y = .09;
-  pad.receiveShadow = true;
-  group.add(pad);
+function buildTankScene(world, station) {
+  const maxHeight = station.tankHeight;
+  const waterHeight = station.currentLevel;
+  const radius = 2.2;
 
   const shell = new THREE.Mesh(
-    new THREE.CylinderGeometry(.67, .72, 2.8, 28, 1, true),
-    new THREE.MeshPhysicalMaterial({ color: 0x0a78ae, roughness: .26, metalness: .42, clearcoat: .35 })
+    new THREE.CylinderGeometry(radius, radius, maxHeight, 48, 1, true),
+    new THREE.MeshStandardMaterial({ color: 0x7d8e97, roughness: 0.52, metalness: 0.34, side: THREE.DoubleSide })
   );
-  shell.position.y = 1.58;
+  shell.position.y = maxHeight / 2;
   shell.castShadow = true;
-  group.add(shell);
+  shell.receiveShadow = true;
+  world.add(shell);
 
-  const top = new THREE.Mesh(new THREE.CylinderGeometry(.67, .67, .10, 28), new THREE.MeshStandardMaterial({ color: 0x1c9bd0, roughness: .32, metalness: .35 }));
-  top.position.y = 3.02;
-  top.castShadow = true;
-  group.add(top);
-
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(.21, .24, .20, 16), new THREE.MeshStandardMaterial({ color: 0x066491, metalness: .4, roughness: .38 }));
-  cap.position.y = 3.17;
-  group.add(cap);
-
-  const waterFill = new THREE.Mesh(
-    new THREE.CylinderGeometry(.64, .67, Math.max(.22, 2.62 * fillPct), 28),
-    new THREE.MeshPhysicalMaterial({ color: 0x36d6ee, transparent: true, opacity: .62, roughness: .06, transmission: .15 })
+  const bottom = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius, radius, 0.18, 48),
+    new THREE.MeshStandardMaterial({ color: 0x67747b, roughness: 0.7, metalness: 0.25 })
   );
-  waterFill.position.y = .22 + (2.62 * fillPct) / 2;
-  group.add(waterFill);
+  bottom.position.y = 0.09;
+  bottom.receiveShadow = true;
+  world.add(bottom);
 
-  const band = new THREE.Mesh(new THREE.TorusGeometry(.715, .035, 8, 28), new THREE.MeshBasicMaterial({ color: 0x62e7f2 }));
-  band.rotation.x = Math.PI / 2;
-  band.position.y = 1.47;
-  group.add(band);
+  const roofRing = new THREE.Mesh(
+    new THREE.TorusGeometry(radius, 0.08, 16, 48),
+    new THREE.MeshStandardMaterial({ color: 0xa8b5bc, roughness: 0.4, metalness: 0.45 })
+  );
+  roofRing.rotation.x = Math.PI / 2;
+  roofRing.position.y = maxHeight;
+  world.add(roofRing);
 
-  scene.add(group);
-  return group;
-}
-createTank(18.0, 1.6, 0.641);
-createTank(21.0, -1.2, 0.691);
-
-// Service building near tanks.
-const service = new THREE.Group();
-service.position.set(17.4, terrainHeight(17.4, -3.7), -3.7);
-const serviceBody = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.5, 2.1), new THREE.MeshStandardMaterial({ color: 0x4d6865, roughness: .9 }));
-serviceBody.position.y = .75;
-serviceBody.castShadow = true;
-service.add(serviceBody);
-const serviceRoof = new THREE.Mesh(new THREE.BoxGeometry(3.55, .16, 2.45), new THREE.MeshStandardMaterial({ color: 0x263e40, roughness: .78 }));
-serviceRoof.position.y = 1.58;
-service.add(serviceRoof);
-scene.add(service);
-
-// -----------------------------------------------------------------------------
-// Station beacons + HTML markers
-// -----------------------------------------------------------------------------
-const beaconMeshes = [];
-const markerEls = new Map();
-
-function createBeacon(station) {
-  const [x, markerY, z] = station.pos;
-  const ground = station.id.startsWith('TANK') ? markerY - 1.0 : Math.max(0.72, terrainHeight(x, z) + 0.25);
-  const group = new THREE.Group();
-  group.position.set(x, ground, z);
-  group.userData.stationId = station.id;
-
-  const critical = station.status === 'critical';
-  const color = new THREE.Color(critical ? 0xff6578 : 0x55e5d2);
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(.025, .035, 1.25, 8), new THREE.MeshBasicMaterial({ color, transparent:true, opacity:.55 }));
-  pole.position.y = .62;
-  pole.userData.stationId = station.id;
-  group.add(pole);
-
-  const orb = new THREE.Mesh(new THREE.SphereGeometry(.115, 16, 16), new THREE.MeshBasicMaterial({ color }));
-  orb.position.y = 1.35;
-  orb.userData.stationId = station.id;
-  group.add(orb);
-
-  const halo = new THREE.Mesh(new THREE.TorusGeometry(.34, .018, 8, 40), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .6 }));
-  halo.rotation.x = Math.PI / 2;
-  halo.position.y = 1.25;
-  halo.userData.stationId = station.id;
-  group.add(halo);
-
-  const ring2 = new THREE.Mesh(new THREE.RingGeometry(.39, .42, 40), new THREE.MeshBasicMaterial({ color, transparent:true, opacity:.13, side:THREE.DoubleSide, depthWrite:false }));
-  ring2.rotation.x = -Math.PI / 2;
-  ring2.position.y = .05;
-  ring2.userData.stationId = station.id;
-  group.add(ring2);
-
-  const light = new THREE.PointLight(color, critical ? 2.4 : 1.25, critical ? 5.2 : 3.4, 2);
-  light.position.y = 1.25;
-  group.add(light);
-
-  group.userData.halo = halo;
-  group.userData.ring2 = ring2;
-  group.userData.orb = orb;
-  scene.add(group);
-  beaconMeshes.push(group);
-
-  const el = document.createElement('div');
-  el.className = `station-marker ${critical ? 'critical' : ''}`;
-  el.dataset.id = station.id;
-  el.innerHTML = `<div class="pin-card"><span class="pin-dot"></span><strong>${station.id}</strong><b>${station.value.toFixed(2)}</b></div><div class="pin-line"></div>`;
-  markerLayer.appendChild(el);
-  markerEls.set(station.id, el);
-}
-stations.forEach(createBeacon);
-
-// -----------------------------------------------------------------------------
-// UI
-// -----------------------------------------------------------------------------
-function sparklinePoints(values) {
-  const w = 94, h = 18;
-  const min = Math.min(...values), max = Math.max(...values);
-  return values.map((v, i) => {
-    const x = i * (w / (values.length - 1));
-    const y = h - 2 - ((v - min) / Math.max(max - min, 1)) * (h - 5);
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  }).join(' ');
-}
-
-function renderStationList() {
-  stationList.innerHTML = stations.map(s => `
-    <button class="station-row ${s.id === state.activeId ? 'active' : ''}" data-id="${s.id}" data-status="${s.status}">
-      <div class="station-top">
-        <div><div class="station-code">${s.id}</div><div class="station-name">${s.name}</div></div>
-        <div class="station-reading ${s.status === 'critical' ? 'critical' : ''}"><b>${s.value.toFixed(2)}</b><span>${s.unit}</span></div>
-      </div>
-      <div class="station-bottom">
-        <span class="status-badge ${s.status === 'critical' ? 'critical' : ''}">${s.status.toUpperCase()}</span>
-        <svg class="sparkline" viewBox="0 0 94 18" preserveAspectRatio="none"><polyline points="${sparklinePoints(s.spark)}"/></svg>
-      </div>
-    </button>
-  `).join('');
-
-  stationList.querySelectorAll('.station-row').forEach(row => {
-    row.addEventListener('click', () => focusStation(row.dataset.id, true));
-  });
-}
-
-function updateActiveCard(station) {
-  document.querySelector('#active-code').textContent = station.id;
-  document.querySelector('#active-name').textContent = station.name;
-  document.querySelector('#active-value').textContent = station.value.toFixed(2);
-  document.querySelector('#active-unit').textContent = station.unit;
-  document.querySelector('#active-freeboard').textContent = station.freeboard;
-  document.querySelector('#active-trend').textContent = station.trend;
-  document.querySelector('#active-status').textContent = station.status[0].toUpperCase() + station.status.slice(1);
-  document.querySelector('#gauge-value').textContent = `${Math.round(station.capacity)}%`;
-  document.querySelector('#gauge').style.setProperty('--gauge', `${Math.min(station.capacity, 100)}%`);
-  document.querySelector('#capacity-bar').style.width = `${Math.min(station.capacity, 100)}%`;
-  document.querySelector('#active-card').classList.toggle('critical', station.status === 'critical');
-}
-
-function focusStation(id, flyCamera = true) {
-  const station = stations.find(s => s.id === id);
-  if (!station) return;
-  state.activeId = id;
-  updateActiveCard(station);
-  renderStationList();
-
-  markerEls.forEach((el, key) => el.classList.toggle('active', key === id));
-  beaconMeshes.forEach(g => {
-    const selected = g.userData.stationId === id;
-    g.userData.halo.material.opacity = selected ? .95 : .56;
-    g.userData.orb.scale.setScalar(selected ? 1.35 : 1);
+  const waterMaterial = new THREE.MeshPhysicalMaterial({
+    color: 0x20b6da,
+    transmission: 0.28,
+    transparent: true,
+    opacity: 0.9,
+    roughness: 0.12,
+    metalness: 0.0,
+    ior: 1.33,
+    thickness: 0.8,
   });
 
-  if (!flyCamera) return;
-  const target = new THREE.Vector3(station.pos[0], station.id.startsWith('TANK') ? 2.3 : .9, station.pos[2]);
-  let offset;
-  if (station.id.startsWith('TANK')) offset = new THREE.Vector3(7.5, 6.4, 8.8);
-  else if (station.id === 'WL03') offset = new THREE.Vector3(-8.5, 7.3, 9.0);
-  else if (station.id === 'WL08') offset = new THREE.Vector3(-7.0, 6.6, -8.7);
-  else offset = new THREE.Vector3(8.4, 7.2, 9.5);
+  const waterCylinder = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius * 0.92, radius * 0.92, waterHeight, 48),
+    waterMaterial
+  );
+  waterCylinder.position.y = waterHeight / 2;
+  waterCylinder.castShadow = true;
+  waterCylinder.receiveShadow = true;
+  world.add(waterCylinder);
 
-  const endPos = target.clone().add(offset);
-  state.cameraTween = {
-    start: performance.now(),
-    duration: 1050,
-    fromPos: camera.position.clone(),
-    toPos: endPos,
-    fromTarget: controls.target.clone(),
-    toTarget: target
-  };
-}
+  const topGeo = new THREE.CircleGeometry(radius * 0.92, 40);
+  const topMat = new THREE.MeshStandardMaterial({
+    color: 0x61e6ff,
+    emissive: 0x0f4b61,
+    emissiveIntensity: 0.5,
+    transparent: true,
+    opacity: 0.86,
+    side: THREE.DoubleSide,
+  });
+  const top = new THREE.Mesh(topGeo, topMat);
+  top.rotation.x = -Math.PI / 2;
+  top.position.y = waterHeight;
+  world.add(top);
 
-renderStationList();
-updateActiveCard(stations[0]);
-markerEls.get('WL01')?.classList.add('active');
+  addLevelRing(world, radius * 1.03, station.warningLevel, 0xf1c96d);
+  addLevelRing(world, radius * 1.06, station.criticalLevel, 0xff6d7e);
+  addDepthAxis(world, maxHeight, station);
 
-// -----------------------------------------------------------------------------
-// Interaction
-// -----------------------------------------------------------------------------
-const raycaster = new THREE.Raycaster();
-const pointer = new THREE.Vector2();
+  world.position.y = 0.15;
 
-function pickStation(event) {
-  const rect = renderer.domElement.getBoundingClientRect();
-  pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-  pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-  raycaster.setFromCamera(pointer, camera);
-  const pickables = [];
-  beaconMeshes.forEach(g => g.traverse(o => { if (o.isMesh) pickables.push(o); }));
-  const hit = raycaster.intersectObjects(pickables, false)[0];
-  const id = hit?.object?.userData?.stationId;
-  if (id) focusStation(id, true);
-}
-
-renderer.domElement.addEventListener('click', pickStation);
-renderer.domElement.addEventListener('mousemove', event => {
-  const rect = renderer.domElement.getBoundingClientRect();
-  pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-  pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-  raycaster.setFromCamera(pointer, camera);
-  const pickables = [];
-  beaconMeshes.forEach(g => g.traverse(o => { if (o.isMesh) pickables.push(o); }));
-  const hit = raycaster.intersectObjects(pickables, false)[0];
-  renderer.domElement.style.cursor = hit ? 'pointer' : 'grab';
-});
-
-function setToggle(button, active) {
-  button.classList.toggle('active', active);
-}
-
-const waveBtn = document.querySelector('#toggle-waves');
-waveBtn.addEventListener('click', () => {
-  state.waves = !state.waves;
-  setToggle(waveBtn, state.waves);
-  waterUniforms.uWaveStrength.value = state.waves ? .12 : 0;
-});
-
-const autoBtn = document.querySelector('#toggle-autorotate');
-autoBtn.addEventListener('click', () => {
-  state.autoRotate = !state.autoRotate;
-  controls.autoRotate = state.autoRotate;
-  setToggle(autoBtn, state.autoRotate);
-});
-
-const labelBtn = document.querySelector('#toggle-labels');
-labelBtn.addEventListener('click', () => {
-  state.labels = !state.labels;
-  document.body.classList.toggle('labels-off', !state.labels);
-  setToggle(labelBtn, state.labels);
-});
-
-document.querySelector('#reset-camera').addEventListener('click', () => {
-  state.cameraTween = {
-    start: performance.now(), duration: 1100,
-    fromPos: camera.position.clone(), toPos: new THREE.Vector3(24,19,28),
-    fromTarget: controls.target.clone(), toTarget: new THREE.Vector3(1,.5,0)
-  };
-});
-
-// -----------------------------------------------------------------------------
-// Animation helpers
-// -----------------------------------------------------------------------------
-function easeInOutCubic(t) {
-  return t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2;
-}
-
-function updateCameraTween(now) {
-  const tw = state.cameraTween;
-  if (!tw) return;
-  const t = Math.min((now - tw.start) / tw.duration, 1);
-  const e = easeInOutCubic(t);
-  camera.position.lerpVectors(tw.fromPos, tw.toPos, e);
-  controls.target.lerpVectors(tw.fromTarget, tw.toTarget, e);
-  if (t >= 1) state.cameraTween = null;
-}
-
-function updateMarkers() {
-  const width = window.innerWidth;
-  const height = window.innerHeight;
-  const tmp = new THREE.Vector3();
-  stations.forEach(station => {
-    const beacon = beaconMeshes.find(g => g.userData.stationId === station.id);
-    const el = markerEls.get(station.id);
-    if (!beacon || !el) return;
-    beacon.getWorldPosition(tmp);
-    tmp.y += 2.05;
-    const dist = camera.position.distanceTo(tmp);
-    const projected = tmp.clone().project(camera);
-    const visible = projected.z > -1 && projected.z < 1 && dist < 53;
-    if (!visible) {
-      el.style.opacity = 0;
-      return;
+  const positions = topGeo.attributes.position;
+  return (t) => {
+    for (let i = 0; i < positions.count; i++) {
+      const x = positions.getX(i);
+      const y = positions.getY(i);
+      const wave = Math.sin(x * 2.2 + t * 2.0) * 0.05 + Math.cos(y * 2.6 - t * 1.6) * 0.05;
+      positions.setZ(i, wave);
     }
-    const x = (projected.x * .5 + .5) * width;
-    const y = (-projected.y * .5 + .5) * height;
-    const edge = x < 82 || x > width - 325 || y < 84 || y > height - 110;
-    el.style.opacity = edge ? .18 : 1;
-    el.style.left = `${x}px`;
-    el.style.top = `${y}px`;
-  });
+    positions.needsUpdate = true;
+    topGeo.computeVertexNormals();
+    waterCylinder.position.y = waterHeight / 2 + Math.sin(t * 1.9) * 0.008;
+  };
 }
 
-function animateBeacons(time) {
-  beaconMeshes.forEach((g, i) => {
-    const pulse = 1 + Math.sin(time * 2.0 + i * .9) * .12;
-    g.userData.halo.scale.setScalar(pulse);
-    g.userData.halo.rotation.z = time * .3 + i;
-    const groundPulse = 1 + (Math.sin(time * 1.4 + i) + 1) * .18;
-    g.userData.ring2.scale.setScalar(groundPulse);
-    g.userData.ring2.material.opacity = .18 - (groundPulse - 1) * .22;
-  });
+function addLevelPlane(world, width, depth, y, color, opacity) {
+  const plane = new THREE.Mesh(
+    new THREE.PlaneGeometry(width, depth),
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide })
+  );
+  plane.rotation.x = -Math.PI / 2;
+  plane.position.set(0, y, 0);
+  world.add(plane);
 }
 
-// Minimal floating particles over water to show environmental movement.
-const particleCount = 95;
-const particleGeo = new THREE.BufferGeometry();
-const pPositions = new Float32Array(particleCount * 3);
-for (let i=0;i<particleCount;i++) {
-  const a = random() * Math.PI * 2;
-  const r = Math.sqrt(random());
-  pPositions[i*3] = Math.cos(a) * r * 13;
-  pPositions[i*3+1] = .95 + random() * 3.6;
-  pPositions[i*3+2] = Math.sin(a) * r * 6.4;
+function addLevelRing(world, radius, y, color) {
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(radius, 0.045, 10, 60),
+    new THREE.MeshBasicMaterial({ color })
+  );
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = y;
+  world.add(ring);
 }
-particleGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
-const particles = new THREE.Points(particleGeo, new THREE.PointsMaterial({ color:0xa8edf3,size:.035,transparent:true,opacity:.23,depthWrite:false }));
-scene.add(particles);
 
-// -----------------------------------------------------------------------------
-// Clock / resize / render loop
-// -----------------------------------------------------------------------------
-function updateClock() {
-  const el = document.querySelector('#clock');
-  const now = new Date();
-  el.textContent = new Intl.DateTimeFormat('en-GB', { hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false, timeZone:'Asia/Bangkok' }).format(now);
+
+function addCurrentLevelMarker(world, y, x, value, status) {
+  const color = status === 'critical' ? 0xff6d7e : status === 'warning' ? 0xf1c96d : 0x58e5ff;
+  const pts = [
+    new THREE.Vector3(x, y, 2.55),
+    new THREE.Vector3(x + 0.8, y, 2.55),
+  ];
+  const line = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineBasicMaterial({ color })
+  );
+  world.add(line);
+
+  const sprite = makeTextSprite(`${value.toFixed(2)} m`, color);
+  sprite.position.set(x + 1.55, y, 2.55);
+  sprite.scale.set(1.75, 0.5, 1);
+  world.add(sprite);
 }
-setInterval(updateClock, 1000);
-updateClock();
 
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.8));
-});
+function addDepthAxis(world, maxY, station) {
+  const axisHeight = maxY + 0.3;
+  const points = [
+    new THREE.Vector3(-4.6, 0, 0),
+    new THREE.Vector3(-4.6, axisHeight, 0),
+  ];
+  const axis = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(points),
+    new THREE.LineBasicMaterial({ color: 0x9dc4d0 })
+  );
+  world.add(axis);
 
-const clock = new THREE.Clock();
-function tick(now) {
-  requestAnimationFrame(tick);
-  const dt = Math.min(clock.getDelta(), .05);
-  state.elapsed += dt;
-  waterUniforms.uTime.value = state.elapsed;
-  particles.rotation.y = state.elapsed * .012;
-  animateBeacons(state.elapsed);
-  updateCameraTween(now);
-  controls.update();
-  updateMarkers();
-  renderer.render(scene, camera);
+  const tickCount = 4;
+  const valueBottom = station.type === 'tank' ? 0 : station.invertLevel;
+  const valueTop = station.type === 'tank' ? station.tankHeight : station.bankLevel;
+  for (let i = 0; i <= tickCount; i++) {
+    const ratio = i / tickCount;
+    const y = ratio * maxY;
+    const tick = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(-4.8, y, 0),
+        new THREE.Vector3(-4.35, y, 0),
+      ]),
+      new THREE.LineBasicMaterial({ color: 0x9dc4d0 })
+    );
+    world.add(tick);
+
+    const actualValue = valueBottom + (valueTop - valueBottom) * ratio;
+    const sprite = makeTextSprite(actualValue.toFixed(2));
+    sprite.position.set(-5.55, y, 0);
+    sprite.scale.set(1.2, 0.34, 1);
+    world.add(sprite);
+  }
 }
-requestAnimationFrame(tick);
 
-// Loading transition + a gentle intro camera move.
-window.addEventListener('load', () => {
-  setTimeout(() => {
-    loading.classList.add('hidden');
-    state.cameraTween = {
-      start: performance.now(), duration: 1500,
-      fromPos: new THREE.Vector3(30, 23, 36), toPos: new THREE.Vector3(24,19,28),
-      fromTarget: new THREE.Vector3(0,0,0), toTarget: new THREE.Vector3(1,.5,0)
-    };
-  }, 700);
-});
-
-// Fallback in case the load event already fired while module was evaluating.
-if (document.readyState === 'complete') {
-  setTimeout(() => loading.classList.add('hidden'), 900);
+function makeTextSprite(text, color = 0xd6edf4) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 72;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = 'rgba(7, 16, 20, 0.0)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.font = '600 24px Inter, sans-serif';
+  ctx.fillStyle = `#${new THREE.Color(color).getHexString()}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+  const texture = new THREE.CanvasTexture(canvas);
+  const material = new THREE.SpriteMaterial({ map: texture, transparent: true });
+  return new THREE.Sprite(material);
 }
