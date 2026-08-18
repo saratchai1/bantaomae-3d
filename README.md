@@ -1,48 +1,31 @@
-# Bang Tao Mae 3D Digital Twin
+# Bangtaomae 3D Station Profiles
 
-Interactive browser-based 3D demo for water operations at Bang Tao Mae reservoir.
+Static demo that replaces each 2D station graphic with a mini 3D cutaway scene.
 
-[![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/saratchai1/bantaomae-3d)
+## Current concept
 
-## Demo features
-
-- 3D terrain and reservoir scene
-- Procedural animated water ripples/waves (GPU shader)
-- WL01 / WL03 / WL06 / WL08 monitoring stations
-- TANK01 / TANK02 3D water tanks
-- Normal / Critical states
-- Animated station beacons and projected labels
-- Click a station to fly the camera to that asset
-- Orbit / zoom / auto-camera controls
-- Responsive operations HUD
-
-## Run locally
-
-This is a static site. Any local web server works, for example:
-
-```bash
-python3 -m http.server 8080
-```
-
-Then open `http://localhost:8080`.
+- No reservoir-wide 3D scene
+- Each monitoring station has its own 3D visualization card
+- WL01 / WL03 / WL06 / WL08 render as extruded canal cross-sections
+- TANK01 / TANK02 render as 3D tank cutaways
+- Vertical position is the meaningful data scale
+- Width and extrusion depth are intentionally stylized for readability
+- Water surfaces animate with subtle ripples
+- Warning and critical elevations are shown as 3D reference levels
+- Current telemetry is mock/demo data until real station geometry and thresholds are available
 
 ## Netlify
 
-The repository includes `netlify.toml` and requires no build command.
+This is a static site and requires no build step.
 
 - Base directory: repository root
 - Build command: leave empty
 - Publish directory: `.`
 
-After the GitHub repository is connected to Netlify, every push to `main` can deploy automatically.
-
-## Current data
-
-The values in this demo are presentation/mock telemetry based on the current Bang Tao Mae dashboard screen. Replace the `stations` array in `app.js` with the real API response when telemetry endpoints are ready.
+Connect this GitHub repository to Netlify and deploy the `main` branch.
 
 ## Stack
 
 - Three.js 0.179.1
-- WebGL shader water
 - Vanilla JavaScript / HTML / CSS
-- Netlify static hosting
+- WebGL mini-scenes per station
