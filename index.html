@@ -1,108 +1,104 @@
 <!doctype html>
 <html lang="th">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Bangtaomae Water Stations 3D</title>
-    <link rel="stylesheet" href="./style.css" />
-    <script type="importmap">
-      {
-        "imports": {
-          "three": "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js",
-          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/"
-        }
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#07141a" />
+  <title>Bangtaomae 3D Water Station Profiles</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/"
       }
-    </script>
-  </head>
-  <body>
-    <div class="app-shell">
-      <header class="topbar">
-        <div>
-          <p class="eyebrow">DIGITAL TWIN / STATION VIEW</p>
-          <h1>Bangtaomae 3D Water Station Profiles</h1>
-          <p class="subtext">
-            เปลี่ยนกราฟหน้าตัด 2D ของแต่ละสถานีให้เป็นหน้าตัด 3D แบบ mini-scene
-            โดยเน้นการอ่านค่าระดับน้ำ ความลึก และสถานะเตือนภัย
-          </p>
-        </div>
-        <div class="topbar-actions">
-          <div class="pill pill-live">MOCK TELEMETRY</div>
-          <button id="toggle-motion" class="ghost-btn">Pause Water Motion</button>
-        </div>
-      </header>
+    }
+  </script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">DIGITAL TWIN / STATION VIEW</p>
+        <h1>Bangtaomae 3D Water Station Profiles</h1>
+        <p class="subtext">มุมมอง 3D แยกตามจุดตรวจวัด เพื่ออ่านระดับน้ำ ความลึก และสถานะเตือนภัยได้รวดเร็วขึ้น</p>
+      </div>
+      <div class="topbar-actions">
+        <div class="pill pill-live">MOCK TELEMETRY</div>
+        <button id="toggle-motion" class="ghost-btn" type="button">Pause Water Motion</button>
+      </div>
+    </header>
 
-      <section class="summary-grid">
-        <article class="summary-card">
-          <span class="summary-label">Stations</span>
-          <strong id="summary-stations">6</strong>
-        </article>
-        <article class="summary-card">
-          <span class="summary-label">Critical</span>
-          <strong id="summary-critical">1</strong>
-        </article>
-        <article class="summary-card">
-          <span class="summary-label">Normal</span>
-          <strong id="summary-normal">5</strong>
-        </article>
-        <article class="summary-card wide">
-          <span class="summary-label">Visualization rule</span>
-          <strong>แนวนอน = presentation, แนวตั้ง = data จริง</strong>
-        </article>
-      </section>
-
-      <main>
-        <section id="stations-grid" class="stations-grid"></section>
-      </main>
-    </div>
-
-    <template id="station-card-template">
-      <article class="station-card">
-        <div class="card-header">
-          <div>
-            <div class="station-code-row">
-              <span class="station-code"></span>
-              <span class="status-badge"></span>
-            </div>
-            <h2 class="station-name"></h2>
-          </div>
-          <div class="trend-chip"></div>
-        </div>
-
-        <div class="metrics-row">
-          <div class="metric-box">
-            <span class="metric-label">Current Level</span>
-            <strong class="metric-value current-value"></strong>
-          </div>
-          <div class="metric-box">
-            <span class="metric-label">Water Depth</span>
-            <strong class="metric-value depth-value"></strong>
-          </div>
-          <div class="metric-box">
-            <span class="metric-label">Freeboard</span>
-            <strong class="metric-value freeboard-value"></strong>
-          </div>
-        </div>
-
-        <div class="scene-and-scale">
-          <div class="mini-scene-wrap">
-            <div class="mini-scene"></div>
-            <div class="scene-caption">
-              <span class="legend water"></span> Water
-              <span class="legend warning"></span> Warning
-              <span class="legend critical"></span> Critical
-            </div>
-          </div>
-
-          <div class="level-scale"></div>
-        </div>
-
-        <div class="card-footer">
-          <div class="footer-note section-note"></div>
-          <button class="focus-btn" type="button">Refocus 3D</button>
-        </div>
+    <section class="summary-grid">
+      <article class="summary-card">
+        <span class="summary-label">Stations</span>
+        <strong id="summary-stations">6</strong>
       </article>
-    </template>
+      <article class="summary-card">
+        <span class="summary-label">Critical</span>
+        <strong id="summary-critical">1</strong>
+      </article>
+      <article class="summary-card">
+        <span class="summary-label">Normal</span>
+        <strong id="summary-normal">5</strong>
+      </article>
+    </section>
 
-    <script type="module" src="./app.js"></script>
-  </body>
+    <main>
+      <section id="stations-grid" class="stations-grid"></section>
+    </main>
+  </div>
+
+  <template id="station-card-template">
+    <article class="station-card">
+      <div class="card-header">
+        <div>
+          <div class="station-code-row">
+            <span class="station-code"></span>
+            <span class="status-badge"></span>
+          </div>
+          <h2 class="station-name"></h2>
+        </div>
+        <div class="trend-chip"></div>
+      </div>
+
+      <div class="metrics-row">
+        <div class="metric-box">
+          <span class="metric-label">Current Level</span>
+          <strong class="metric-value current-value"></strong>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">Water Depth</span>
+          <strong class="metric-value depth-value"></strong>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">Freeboard</span>
+          <strong class="metric-value freeboard-value"></strong>
+        </div>
+      </div>
+
+      <div class="scene-and-scale">
+        <div class="mini-scene-wrap">
+          <div class="mini-scene"></div>
+          <div class="scene-caption">
+            <span><i class="legend water"></i>Water</span>
+            <span><i class="legend warning"></i>Warning</span>
+            <span><i class="legend critical"></i>Critical</span>
+          </div>
+        </div>
+        <div class="level-scale"></div>
+      </div>
+
+      <div class="card-footer">
+        <div class="footer-note section-note"></div>
+        <button class="focus-btn" type="button">Refocus 3D</button>
+      </div>
+    </article>
+  </template>
+
+  <script type="module" src="./app.js"></script>
+</body>
 </html>
