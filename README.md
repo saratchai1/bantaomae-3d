@@ -2,6 +2,8 @@
 
 Interactive browser-based 3D demo for water operations at Bang Tao Mae reservoir.
 
+[![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/saratchai1/bantaomae-3d)
+
 ## Demo features
 
 - 3D terrain and reservoir scene
