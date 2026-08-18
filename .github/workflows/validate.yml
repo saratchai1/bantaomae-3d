@@ -15,11 +15,15 @@ jobs:
           node-version: '22'
       - name: Check JavaScript syntax
         run: node --check app.js
-      - name: Check required files
+      - name: Check required files and station 3D features
         run: |
           test -f index.html
           test -f style.css
           test -f app.js
           test -f netlify.toml
           grep -q 'type="module"' index.html
-          grep -q 'uWaveStrength' app.js
+          grep -q 'type="importmap"' index.html
+          grep -q 'MOCK TELEMETRY' index.html
+          grep -q 'buildChannelScene' app.js
+          grep -q 'buildTankScene' app.js
+          grep -q 'addCurrentLevelMarker' app.js
